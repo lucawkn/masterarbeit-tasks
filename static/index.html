@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masterarbeit · Tasks</title>
+<link rel="icon" href="/app.png">
+<style>
+  /* Fester Darkmode */
+  :root {
+    color-scheme: dark;
+    --bg: #13161b; --surface: #1c2027; --surface-2: #181b21; --text: #e5e7eb; --muted: #98a2b3;
+    --border: #2c313a; --accent: #7d9dff; --accent-soft: #232f50;
+    --ok: #52c78c; --ok-soft: #183026; --warn: #f3a45c; --warn-soft: #36281a;
+    --danger: #f2766c; --danger-soft: #3a1f1d; --later: #b79dff; --later-soft: #2a2340;
+    --shadow: none;
+  }
+  ::-webkit-scrollbar { width: 11px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #2f3540; border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: #3b4250; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text);
+         font-size: 15px; line-height: 1.45; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+
+  header { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  .bar { display: flex; align-items: center; gap: 14px; padding: 14px 0 10px; flex-wrap: wrap; }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  .progress { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .progress-track { flex: 1; height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; max-width: 220px; }
+  .progress-fill { height: 100%; background: var(--ok); width: 0; transition: width .3s; }
+  .search { padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); width: 200px; }
+  .search:focus, .field input:focus, .field textarea:focus, .field select:focus, textarea.answer:focus {
+    outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+
+  .btn { border: 1px solid var(--border); background: var(--surface); padding: 7px 13px; border-radius: 8px;
+         cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .btn.ok:hover { filter: brightness(1.07); }
+  .btn.small { padding: 4px 10px; font-size: 13px; }
+  .btn.primary, .btn.ok { color: #0f1115; font-weight: 600; }
+  .icon-btn { border: none; background: none; cursor: pointer; padding: 4px 7px; border-radius: 6px; color: var(--muted); font-size: 15px; }
+  .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+  .icon-btn.danger:hover { color: var(--danger); background: var(--danger-soft); }
+
+  nav.tabs { display: flex; gap: 2px; }
+  .tab { border: none; background: none; padding: 9px 14px 11px; color: var(--muted); cursor: pointer;
+         border-bottom: 2px solid transparent; display: flex; align-items: center; gap: 7px; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .count { background: var(--surface-2); border: 1px solid var(--border); border-radius: 99px; padding: 0 7px;
+           font-size: 12px; font-weight: 600; color: var(--muted); min-width: 22px; text-align: center; }
+  .tab.active .count { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
+
+  main.wrap { padding-top: 20px; padding-bottom: 60px; }
+  .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+                   color: var(--muted); margin: 22px 0 10px; }
+  .section-title:first-child { margin-top: 0; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+          margin-bottom: 10px; box-shadow: var(--shadow); }
+  .task.overdue { border-left: 3px solid var(--danger); }
+  .task.soon { border-left: 3px solid var(--warn); }
+  .task.done { background: var(--surface-2); }
+  .task-head { display: flex; align-items: flex-start; gap: 10px; }
+  .task-title { font-weight: 600; font-size: 15.5px; flex: 1; word-break: break-word; }
+  .task.done .task-title { color: var(--muted); }
+  .check { color: var(--ok); margin-right: 4px; }
+  .tools { display: flex; gap: 2px; margin: -4px -6px 0 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+  .chip.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; font-weight: 600; }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; font-weight: 600; }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .chip.later { background: var(--later-soft); color: var(--later); border-color: transparent; }
+  .chip.prio-hoch { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+  .chip.prio-niedrig { opacity: .75; }
+  .notes { margin-top: 8px; white-space: pre-wrap; word-break: break-word; color: var(--text); font-size: 14px; }
+  .answer-label { display: block; margin-top: 12px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  textarea.answer { width: 100%; min-height: 64px; margin-top: 5px; padding: 8px 10px; border: 1px solid var(--border);
+                    border-radius: 8px; background: var(--surface-2); resize: vertical; }
+  .answer-view { margin-top: 10px; padding: 9px 12px; border-radius: 8px; background: var(--ok-soft);
+                 white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+  .answer-view.empty { background: transparent; border: 1px dashed var(--border); color: var(--muted); font-style: italic; }
+  .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  .saved-hint { margin-right: auto; font-size: 12.5px; color: var(--muted); }
+
+  .empty-state { text-align: center; color: var(--muted); padding: 50px 20px; }
+  .empty-state .big { font-size: 34px; margin-bottom: 6px; }
+
+  details.later-box > summary { cursor: pointer; }
+
+  /* Meetings */
+  .meeting-row { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); align-items: baseline; }
+  .meeting-row:first-of-type { border-top: none; }
+  .meeting-row .st { width: 18px; flex-shrink: 0; text-align: center; }
+  .meeting-row .st.open { color: var(--muted); }
+  .meeting-row .st.done { color: var(--ok); }
+  .meeting-row .txt { flex: 1; }
+  .meeting-row .sub { font-size: 13px; color: var(--muted); white-space: pre-wrap; }
+  .meeting-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .meeting-head h3 { margin: 0; font-size: 15px; flex: 1; }
+  .prep h3 { margin: 14px 0 6px; font-size: 14px; }
+  .prep h3:first-of-type { margin-top: 4px; }
+
+  /* Dialog */
+  dialog { border: 1px solid var(--border); border-radius: 12px; padding: 0; width: min(560px, 94vw);
+           background: var(--surface); color: var(--text); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(15,18,25,.45); }
+  .dlg-head { padding: 16px 20px 4px; font-weight: 600; font-size: 16px; }
+  .dlg-body { padding: 10px 20px; display: grid; gap: 12px; }
+  .dlg-foot { padding: 12px 20px 16px; display: flex; gap: 8px; justify-content: flex-end; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field textarea, .field select { width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+       border-radius: 8px; background: var(--surface-2); }
+  .field textarea { min-height: 70px; resize: vertical; }
+  .field small { color: var(--muted); font-size: 12px; }
+  .check-field { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .check-field input { width: 16px; height: 16px; accent-color: var(--later); }
+  .btn.later { color: var(--later); border-color: var(--later-soft); }
+  .btn.later:hover { background: var(--later-soft); }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .row2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (max-width: 560px) { .row3, .row2 { grid-template-columns: 1fr; } }
+
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+           background: var(--text); color: var(--bg); padding: 7px 16px; border-radius: 8px; font-size: 13.5px;
+           transition: all .2s; pointer-events: none; z-index: 50; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #error { display: none; background: var(--danger-soft); color: var(--danger); padding: 9px 20px; font-size: 14px; font-weight: 600; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <div id="error"></div>
+  <div class="wrap">
+    <div class="bar">
+      <h1>Masterarbeit · Tasks</h1>
+      <div class="progress">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <span id="progressText"></span>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Suchen …">
+      <button class="btn primary" id="newBtn" title="Neuer Task (Taste N)">+ Neuer Task</button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab" data-tab="open">Offen <span class="count" id="c-open">0</span></button>
+      <button class="tab" data-tab="later">Später <span class="count" id="c-later">0</span></button>
+      <button class="tab" data-tab="done">Erledigt <span class="count" id="c-done">0</span></button>
+      <button class="tab" data-tab="meetings">Meetings</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <div class="dlg-head" id="dlgTitle">Neuer Task</div>
+    <div class="dlg-body">
+      <div class="field">
+        <label for="f-title">Titel *</label>
+        <input id="f-title" required maxlength="300" placeholder="z. B. Related-Work-Kapitel gliedern">
+      </div>
+      <div class="field">
+        <label for="f-notes">Beschreibung / Details aus dem Meeting</label>
+        <textarea id="f-notes" placeholder="Was genau soll gemacht werden? Hinweise vom Betreuer …"></textarea>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="f-meeting">Besprochen am</label>
+          <input id="f-meeting" type="date">
+        </div>
+        <div class="field">
+          <label for="f-due">Fällig bis</label>
+          <input id="f-due" type="date">
+          <small>optional</small>
+        </div>
+        <div class="field">
+          <label for="f-prio">Priorität</label>
+          <select id="f-prio">
+            <option value="hoch">Hoch</option>
+            <option value="normal" selected>Normal</option>
+            <option value="niedrig">Niedrig</option>
+          </select>
+        </div>
+      </div>
+      <label class="check-field" id="laterField">
+        <input type="checkbox" id="f-later"> Erst später relevant (kommt in „Später“)
+      </label>
+      <div class="field" id="answerField">
+        <label for="f-answer">Antwort / Ergebnis</label>
+        <textarea id="f-answer"></textarea>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="cancelBtn">Abbrechen</button>
+      <button type="button" class="btn" id="saveNextBtn" title="Speichern und direkt den nächsten Task aus demselben Meeting eintragen">Speichern &amp; nächster</button>
+      <button type="submit" class="btn primary" id="saveBtn">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const state = { data: { version: 1, tasks: [] }, tab: "open", search: "", editId: null, lastMeeting: null };
+const PRIO_ORDER = { hoch: 0, normal: 1, niedrig: 2 };
+const PRIO_LABEL = { hoch: "Hohe Priorität", normal: "", niedrig: "Niedrige Priorität" };
+const $ = (s) => document.querySelector(s);
+
+/* ---------- Hilfsfunktionen ---------- */
+const pad = (n) => String(n).padStart(2, "0");
+const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => isoDate(new Date());
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoDate(d); };
+const fmt = (iso) => { if (!iso) return ""; const [y, m, d] = iso.slice(0, 10).split("-"); return `${d}.${m}.${y}`; };
+const nowIso = () => new Date().toISOString();
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1600);
+}
+function showError(msg) { const e = $("#error"); e.textContent = msg; e.style.display = msg ? "block" : "none"; }
+
+/* ---------- Speichern / Laden ---------- */
+async function load() {
+  try {
+    const r = await fetch("/api/data");
+    if (!r.ok) throw new Error(r.status);
+    state.data = await r.json();
+    if (!Array.isArray(state.data.tasks)) state.data.tasks = [];
+    // Alte Version: "Relevant ab"-Datum -> Später-Markierung
+    let migrated = false;
+    state.data.tasks.forEach((t) => {
+      if ("startDate" in t) {
+        if (t.later === undefined) t.later = !!(t.startDate && t.startDate > today());
+        delete t.startDate; migrated = true;
+      }
+    });
+    if (migrated) persist("");
+    showError("");
+  } catch (e) {
+    showError("Daten konnten nicht geladen werden – bitte die App neu starten.");
+  }
+  render();
+}
+
+let saveChain = Promise.resolve();
+function persist(msg = "Gespeichert") {
+  const body = JSON.stringify(state.data);
+  saveChain = saveChain.then(async () => {
+    try {
+      const r = await fetch("/api/data", { method: "PUT", headers: { "Content-Type": "application/json" }, body });
+      if (!r.ok) throw new Error(r.status);
+      const res = await r.json();
+      showError("");
+      if (msg) toast(msg);
+      // Server hat ggf. Änderungen von einem anderen Gerät eingemischt
+      if (res.data && JSON.stringify(res.data) !== JSON.stringify(state.data)) applyRemote(res.data);
+    } catch (e) {
+      showError("Speichern fehlgeschlagen – läuft die App noch? Bitte über die Verknüpfung neu starten (Änderungen nicht schließen, bis das behoben ist).");
+    }
+  });
+  return saveChain;
+}
+
+/* ---------- Sync: Änderungen von anderen Geräten nachladen ---------- */
+let pendingRender = false;
+function isUserEditing() {
+  const a = document.activeElement;
+  return $("#dlg").open || (a && a.matches("#main textarea, #main input"));
+}
+function safeRender() {
+  if (isUserEditing()) { pendingRender = true; return; }
+  pendingRender = false; render();
+}
+function applyRemote(data) {
+  if (!Array.isArray(data.tasks)) return;
+  state.data = data;
+  safeRender();
+}
+function refresh() {
+  // erst nach laufenden Speichervorgängen, sonst käme ein veralteter Stand zurück
+  saveChain = saveChain.then(async () => {
+    try {
+      const r = await fetch("/api/data");
+      if (!r.ok) return;
+      const data = await r.json();
+      if (JSON.stringify(data) !== JSON.stringify(state.data)) applyRemote(data);
+    } catch (e) { /* offline: beim nächsten Mal */ }
+  });
+}
+window.addEventListener("focus", refresh);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+setInterval(() => { if (!document.hidden) refresh(); }, 20000);
+document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !isUserEditing()) safeRender(); }, 0));
+$("#dlg").addEventListener("close", () => { if (pendingRender) safeRender(); });
+
+/* ---------- Logik ---------- */
+const tasks = () => state.data.tasks;
+const findTask = (id) => tasks().find((t) => t.id === id);
+const isOpen = (t) => t.status !== "done";
+const isOverdue = (t) => isOpen(t) && t.dueDate && t.dueDate < today();
+const isSoon = (t) => isOpen(t) && t.dueDate && !isOverdue(t) && t.dueDate <= addDays(today(), 3);
+// Ein "Später"-Task mit naher/überschrittener Frist rutscht automatisch zurück nach "Offen".
+const isUrgentLater = (t) => isOpen(t) && t.later && (isOverdue(t) || isSoon(t));
+const isLater = (t) => isOpen(t) && !!t.later && !isUrgentLater(t);
+
+function setLater(t, val) {
+  t.later = val; t.laterSince = val ? today() : null; t.updatedAt = nowIso();
+  persist(val ? "Nach „Später“ verschoben" : "Zurück nach „Offen“"); render();
+}
+
+function matchesSearch(t) {
+  const q = state.search.trim().toLowerCase();
+  if (!q) return true;
+  return [t.title, t.notes, t.answer].some((v) => (v || "").toLowerCase().includes(q));
+}
+
+function sortOpen(a, b) {
+  const oa = isOverdue(a) ? 0 : 1, ob = isOverdue(b) ? 0 : 1;
+  if (oa !== ob) return oa - ob;
+  const da = a.dueDate || "9999", db = b.dueDate || "9999";
+  if (da !== db) return da < db ? -1 : 1;
+  const pa = PRIO_ORDER[a.priority] ?? 1, pb = PRIO_ORDER[b.priority] ?? 1;
+  if (pa !== pb) return pa - pb;
+  return (a.createdAt || "") < (b.createdAt || "") ? -1 : 1;
+}
+
+function lastMeetingDate() {
+  const ds = tasks().map((t) => t.meetingDate).filter((d) => d && d <= today()).sort();
+  return ds.length ? ds[ds.length - 1] : null;
+}
+
+/* ---------- Rendering ---------- */
+function render() {
+  const all = tasks();
+  const open = all.filter((t) => isOpen(t) && !isLater(t));
+  const later = all.filter(isLater);
+  const done = all.filter((t) => !isOpen(t));
+
+  $("#c-open").textContent = open.length;
+  $("#c-later").textContent = later.length;
+  $("#c-done").textContent = done.length;
+  const pct = all.length ? Math.round((done.length / all.length) * 100) : 0;
+  $("#progressFill").style.width = pct + "%";
+  const overdue = all.filter(isOverdue).length;
+  $("#progressText").textContent = all.length
+    ? `${done.length} von ${all.length} erledigt` + (overdue ? ` · ${overdue} überfällig` : "")
+    : "Noch keine Tasks";
+
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.tab));
+
+  const main = $("#main");
+  main.innerHTML = "";
+  if (state.tab === "open") renderOpen(main, open.filter(matchesSearch), later.filter(matchesSearch));
+  else if (state.tab === "later") renderLater(main, later.filter(matchesSearch));
+  else if (state.tab === "done") renderDone(main, done.filter(matchesSearch));
+  else renderMeetings(main);
+}
+
+function emptyState(icon, text) {
+  const d = document.createElement("div");
+  d.className = "empty-state";
+  d.innerHTML = `<div class="big">${icon}</div><div>${text}</div>`;
+  return d;
+}
+
+function renderOpen(main, list, later) {
+  if (!list.length) {
+    main.appendChild(emptyState(state.search ? "🔍" : "🎉",
+      state.search ? "Keine offenen Tasks zu dieser Suche." :
+      tasks().length ? "Alles erledigt, was gerade relevant ist." : "Noch keine Tasks. Trag die Aufgaben aus deinem letzten Meeting über „+ Neuer Task“ ein."));
+  } else {
+    list.sort(sortOpen).forEach((t) => main.appendChild(taskCard(t)));
+  }
+  if (later.length && !state.search) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.style.marginTop = "18px";
+    p.innerHTML = `📅 ${later.length} weitere${later.length === 1 ? "r" : ""} Task${later.length === 1 ? "" : "s"} unter „Später“ geparkt.`;
+    main.appendChild(p);
+  }
+}
+
+function renderLater(main, list) {
+  const p = document.createElement("p");
+  p.className = "hint";
+  p.textContent = "Besprochen, aber erst später dran. Mit „← Nach Offen“ holst du einen Task zurück. Tasks mit Frist kommen 3 Tage vorher automatisch wieder unter „Offen“.";
+  main.appendChild(p);
+  if (!list.length) { main.appendChild(emptyState("📭", "Keine Tasks für später.")); return; }
+  list.sort(sortOpen).forEach((t) => main.appendChild(taskCard(t)));
+}
+
+function renderDone(main, list) {
+  if (!list.length) { main.appendChild(emptyState("📋", state.search ? "Keine erledigten Tasks zu dieser Suche." : "Noch nichts erledigt.")); return; }
+  list.sort((a, b) => ((a.doneAt || "") > (b.doneAt || "") ? -1 : 1)).forEach((t) => main.appendChild(taskCard(t)));
+}
+
+function chips(t) {
+  const c = [];
+  if (!isOpen(t)) c.push(`<span class="chip ok">✓ Erledigt am ${fmt(t.doneAt)}</span>`);
+  if (isOverdue(t)) c.push(`<span class="chip danger">Überfällig seit ${fmt(t.dueDate)}</span>`);
+  else if (isSoon(t)) c.push(`<span class="chip warn">Fällig ${t.dueDate === today() ? "heute" : "am " + fmt(t.dueDate)}</span>`);
+  else if (t.dueDate) c.push(`<span class="chip">Fällig ${fmt(t.dueDate)}</span>`);
+  if (isLater(t)) c.push(`<span class="chip later">Später${t.laterSince ? " · seit " + fmt(t.laterSince) : ""}</span>`);
+  else if (isUrgentLater(t)) c.push(`<span class="chip later">Aus „Später“ zurück – Frist naht</span>`);
+  if (t.priority && t.priority !== "normal") c.push(`<span class="chip prio-${t.priority}">${PRIO_LABEL[t.priority]}</span>`);
+  if (t.meetingDate) c.push(`<span class="chip">Meeting ${fmt(t.meetingDate)}</span>`);
+  return c.join("");
+}
+
+function taskCard(t) {
+  const el = document.createElement("article");
+  const open = isOpen(t);
+  el.className = "card task" + (open ? "" : " done") + (isOverdue(t) ? " overdue" : isSoon(t) ? " soon" : "");
+  el.dataset.id = t.id;
+  const notes = t.notes ? `<div class="notes">${esc(t.notes)}</div>` : "";
+  let body;
+  if (open) {
+    body = `
+      <label class="answer-label">Antwort / Ergebnis</label>
+      <textarea class="answer" placeholder="Was ist dabei rausgekommen? Ergebnisse, Notizen, Fragen an den Betreuer …">${esc(t.answer)}</textarea>
+      <div class="actions">
+        <span class="saved-hint"></span>
+        ${t.later
+          ? `<button class="btn small later" data-act="unlater" title="Zurück in die offenen Tasks">← Nach Offen</button>`
+          : `<button class="btn small later" data-act="later" title="Erst später relevant – in „Später“ parken">Später →</button>`}
+        <button class="btn small" data-act="save">Antwort speichern</button>
+        <button class="btn small ok" data-act="done">✓ Erledigt</button>
+      </div>`;
+  } else {
+    body = (t.answer
+      ? `<div class="answer-view">${esc(t.answer)}</div>`
+      : `<div class="answer-view empty">Keine Antwort eingetragen</div>`) +
+      `<div class="actions"><button class="btn small" data-act="reopen">↺ Wieder öffnen</button></div>`;
+  }
+  el.innerHTML = `
+    <div class="task-head">
+      <div class="task-title">${open ? "" : '<span class="check">✓</span>'}${esc(t.title)}</div>
+      <div class="tools">
+        <button class="icon-btn" data-act="edit" title="Bearbeiten">✎</button>
+        <button class="icon-btn danger" data-act="delete" title="Löschen">🗑</button>
+      </div>
+    </div>
+    <div class="meta">${chips(t)}</div>
+    ${notes}
+    ${body}`;
+
+  // Immer den aktuellen Stand holen: durch Sync kann state.data inzwischen neu sein
+  const id = t.id;
+  const cur = () => findTask(id);
+  const gone = () => { toast("Task wurde auf einem anderen Gerät gelöscht"); render(); };
+
+  const ta = el.querySelector("textarea.answer");
+  if (ta) {
+    const hint = el.querySelector(".saved-hint");
+    ta.addEventListener("input", () => { hint.textContent = "Nicht gespeichert …"; });
+    ta.addEventListener("blur", () => { if (cur()) saveAnswer(cur(), ta, hint, false); });
+  }
+  el.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-act]");
+    if (!btn) return;
+    const act = btn.dataset.act;
+    const t = cur();
+    if (!t) return gone();
+    if (act === "save") saveAnswer(t, ta, el.querySelector(".saved-hint"), true);
+    else if (act === "done") markDone(t, ta);
+    else if (act === "later" || act === "unlater") { if (ta) saveAnswer(t, ta, null, false); setLater(t, act === "later"); }
+    else if (act === "reopen") { t.status = "open"; t.doneAt = null; t.later = false; t.updatedAt = nowIso(); persist("Wieder geöffnet"); render(); }
+    else if (act === "edit") openDialog(t);
+    else if (act === "delete") {
+      if (confirm(`Task „${t.title}“ wirklich löschen?`)) {
+        state.data.tasks = tasks().filter((x) => x.id !== id);
+        state.data.deleted = { ...(state.data.deleted || {}), [id]: nowIso() };
+        persist("Gelöscht"); render();
+      }
+    }
+  });
+  return el;
+}
+
+function saveAnswer(t, ta, hint, explicit) {
+  if (!ta || !t) return;
+  const val = ta.value;
+  if (val === (t.answer || "")) { if (explicit) toast("Keine Änderungen"); if (hint) hint.textContent = ""; return; }
+  t.answer = val; t.updatedAt = nowIso();
+  persist(explicit ? "Antwort gespeichert" : "");
+  if (hint) hint.textContent = "Gespeichert ✓";
+}
+
+function markDone(t, ta) {
+  const answer = ta ? ta.value.trim() : (t.answer || "");
+  if (!answer && !confirm("Noch keine Antwort eingetragen. Trotzdem als erledigt markieren?")) return;
+  if (ta) t.answer = ta.value;
+  t.status = "done"; t.doneAt = today(); t.updatedAt = nowIso();
+  persist("Erledigt ✓"); render();
+}
+
+/* ---------- Meetings-Ansicht ---------- */
+function renderMeetings(main) {
+  const all = tasks();
+  if (!all.length) { main.appendChild(emptyState("🗓️", "Noch keine Tasks – hier erscheint dann eine Übersicht pro Meeting.")); return; }
+  const last = lastMeetingDate();
+  const since = last || "0000";
+  const doneSince = all.filter((t) => !isOpen(t) && (t.doneAt || "") >= since);
+  const stillOpen = all.filter((t) => isOpen(t) && !isLater(t)).sort(sortOpen);
+  const upcoming = all.filter(isLater).sort(sortOpen);
+
+  const prep = document.createElement("div");
+  prep.className = "card prep";
+  const row = (t, kind) => `
+    <div class="meeting-row">
+      <span class="st ${kind === "done" ? "done" : "open"}">${kind === "done" ? "✓" : kind === "later" ? "📅" : "○"}</span>
+      <div class="txt">${esc(t.title)}${isOverdue(t) ? ' <span class="chip danger">überfällig</span>' : ""}        ${kind === "done" && t.answer ? `<div class="sub">${esc(t.answer)}</div>` : ""}
+        ${kind === "open" && t.answer ? `<div class="sub">Zwischenstand: ${esc(t.answer)}</div>` : ""}
+      </div>
+    </div>`;
+  prep.innerHTML = `
+    <div class="meeting-head">
+      <h3>Vorbereitung fürs nächste Meeting</h3>
+      <button class="btn small" id="copyPrep">Als Text kopieren</button>
+    </div>
+    <p class="hint">${last ? `Stand seit dem letzten Meeting am ${fmt(last)}` : "Noch kein Meeting eingetragen"}</p>
+    <h3>Erledigt (${doneSince.length})</h3>
+    ${doneSince.length ? doneSince.map((t) => row(t, "done")).join("") : '<div class="hint">– nichts –</div>'}
+    <h3>Noch offen (${stillOpen.length})</h3>
+    ${stillOpen.length ? stillOpen.map((t) => row(t, "open")).join("") : '<div class="hint">– nichts –</div>'}
+    ${upcoming.length ? `<h3>Für später geparkt (${upcoming.length})</h3>${upcoming.map((t) => row(t, "later")).join("")}` : ""}`;
+  main.appendChild(prep);
+  prep.querySelector("#copyPrep").addEventListener("click", () => copyPrep(last, doneSince, stillOpen, upcoming));
+
+  const title = document.createElement("div");
+  title.className = "section-title";
+  title.textContent = "Alle Meetings";
+  main.appendChild(title);
+
+  const groups = new Map();
+  all.forEach((t) => { const k = t.meetingDate || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
+  [...groups.keys()].sort().reverse().forEach((k) => {
+    const list = groups.get(k);
+    const nDone = list.filter((t) => !isOpen(t)).length;
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="meeting-head">
+        <h3>${k ? "Meeting vom " + fmt(k) : "Ohne Meeting-Datum"}</h3>
+        <span class="chip ${nDone === list.length ? "ok" : ""}">${nDone} / ${list.length} erledigt</span>
+      </div>
+      ${list.sort((a, b) => (isOpen(a) === isOpen(b) ? 0 : isOpen(a) ? -1 : 1))
+          .map((t) => row(t, !isOpen(t) ? "done" : isLater(t) ? "later" : "open")).join("")}`;
+    main.appendChild(card);
+  });
+}
+
+function copyPrep(last, doneSince, stillOpen, upcoming) {
+  const lines = [`Stand Masterarbeit (${fmt(today())})`, last ? `seit Meeting am ${fmt(last)}` : "", ""];
+  lines.push("ERLEDIGT:");
+  if (!doneSince.length) lines.push("  – nichts –");
+  doneSince.forEach((t) => {
+    lines.push(`  ✓ ${t.title}`);
+    if (t.answer) t.answer.split("\n").forEach((l) => lines.push(`      ${l}`));
+  });
+  lines.push("", "NOCH OFFEN:");
+  if (!stillOpen.length) lines.push("  – nichts –");
+  stillOpen.forEach((t) => {
+    lines.push(`  ○ ${t.title}${t.dueDate ? ` (fällig ${fmt(t.dueDate)})` : ""}`);
+    if (t.answer) t.answer.split("\n").forEach((l) => lines.push(`      ${l}`));
+  });
+  if (upcoming.length) {
+    lines.push("", "FÜR SPÄTER GEPARKT:");
+    upcoming.forEach((t) => lines.push(`  • ${t.title}${t.dueDate ? ` (fällig ${fmt(t.dueDate)})` : ""}`));
+  }
+  navigator.clipboard.writeText(lines.filter((l, i) => l !== "" || i > 1).join("\n"))
+    .then(() => toast("In die Zwischenablage kopiert"))
+    .catch(() => toast("Kopieren fehlgeschlagen"));
+}
+
+/* ---------- Dialog ---------- */
+function openDialog(task) {
+  state.editId = task ? task.id : null;
+  $("#dlgTitle").textContent = task ? "Task bearbeiten" : "Neuer Task";
+  $("#f-title").value = task ? task.title : "";
+  $("#f-notes").value = task ? task.notes || "" : "";
+  $("#f-meeting").value = task ? task.meetingDate || "" : state.lastMeeting || today();
+  $("#f-later").checked = task ? !!task.later : state.tab === "later";
+  $("#laterField").style.display = task && !isOpen(task) ? "none" : "";
+  $("#f-due").value = task ? task.dueDate || "" : "";
+  $("#f-prio").value = task ? task.priority || "normal" : "normal";
+  $("#f-answer").value = task ? task.answer || "" : "";
+  $("#answerField").style.display = task ? "" : "none";
+  $("#saveNextBtn").style.display = task ? "none" : "";
+  $("#dlg").showModal();
+  $("#f-title").focus();
+}
+
+function saveDialog(keepOpen) {
+  const title = $("#f-title").value.trim();
+  if (!title) { $("#f-title").focus(); $("#f-title").reportValidity(); return; }
+  const later = $("#f-later").checked;
+  const fields = {
+    title, notes: $("#f-notes").value.trim(), meetingDate: $("#f-meeting").value || null,
+    dueDate: $("#f-due").value || null, priority: $("#f-prio").value,
+  };
+  if (state.editId) {
+    const t = findTask(state.editId);
+    if (!t) { $("#dlg").close(); toast("Task wurde auf einem anderen Gerät gelöscht"); render(); return; }
+    if (later !== !!t.later) { t.later = later; t.laterSince = later ? today() : null; }
+    Object.assign(t, fields, { answer: $("#f-answer").value, updatedAt: nowIso() });
+    persist("Gespeichert");
+  } else {
+    const ts = nowIso();
+    tasks().push({ id: uid(), ...fields, later, laterSince: later ? today() : null, answer: "",
+                   status: "open", doneAt: null, createdAt: ts, updatedAt: ts });
+    state.lastMeeting = fields.meetingDate;
+    persist(later ? "Angelegt – liegt unter „Später“" : "Task angelegt");
+  }
+  render();
+  if (keepOpen) {
+    $("#f-title").value = ""; $("#f-notes").value = ""; $("#f-due").value = ""; $("#f-prio").value = "normal"; $("#f-later").checked = false;
+    $("#f-title").focus();
+  } else {
+    $("#dlg").close();
+  }
+}
+
+/* ---------- Events ---------- */
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest(".tab"); if (!b) return;
+  state.tab = b.dataset.tab; render();
+});
+$("#search").addEventListener("input", (e) => { state.search = e.target.value; render(); });
+$("#newBtn").addEventListener("click", () => openDialog(null));
+$("#cancelBtn").addEventListener("click", () => $("#dlg").close());
+$("#saveNextBtn").addEventListener("click", () => saveDialog(true));
+$("#form").addEventListener("submit", (e) => { e.preventDefault(); saveDialog(false); });
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if ((e.key === "n" || e.key === "N") && !["input", "textarea", "select"].includes(tag) && !$("#dlg").open && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault(); openDialog(null);
+  }
+});
+// Bei Tageswechsel (App bleibt offen) "Später"-Tasks automatisch nachrücken lassen
+let renderedDay = today();
+setInterval(() => { if (today() !== renderedDay && !document.activeElement?.matches("textarea, input")) { renderedDay = today(); render(); } }, 60000);
+
+load();
+</script>
+</body>
+</html>

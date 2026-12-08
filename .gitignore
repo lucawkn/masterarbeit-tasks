@@ -1,0 +1,7 @@
+# Gerätespezifisch / private Daten – nicht ins Repository
+.venv/
+data/
+config.json
+__pycache__/
+*.pyc
+*.tmp
